@@ -69,7 +69,7 @@
             <button id="addButton" class="primary">
               Add Words
             </button>
-            <div class="add-hint">
+            <div id="addHint" class="add-hint">
               Duplicates are skipped automatically.
             </div>
           </div>
@@ -131,6 +131,7 @@
       "Transportation",
       "Human Body"
     ];
+    const ALL_CATEGORIES = "__all__";
 
 
     /*
@@ -344,6 +345,7 @@
       // Disable Add/Find while the word bank is loading
       // or refreshing.
       newWordsField.disabled = true;
+      updateAddAction();
       newWordsField.placeholder =
         "Loading word bank…";
 
@@ -406,6 +408,7 @@
         // Word bank is fully refreshed.
         // Add/Find is safe to use again.
         newWordsField.disabled = false;
+        updateAddAction();
         newWordsField.placeholder =
           "Type or paste words, separated by commas…";
 
@@ -416,6 +419,7 @@
         // Keep Add/Find disabled if the word bank
         // could not be loaded.
         newWordsField.disabled = true;
+        updateAddAction();
         newWordsField.placeholder =
           "Word bank unavailable";
 
@@ -447,6 +451,11 @@
       const category =
         document.getElementById("categorySelect")
           .value;
+
+      if (!CATEGORIES.includes(category)) {
+        setStatus("Select a category to add words.", true);
+        return;
+      }
 
       const incoming =
         raw
@@ -823,13 +832,27 @@
 
       container.innerHTML = "";
 
+      const selectedCategory =
+        document.getElementById("categorySelect").value;
+
+      const showAll = selectedCategory === ALL_CATEGORIES;
+      const visibleCategories = showAll
+        ? CATEGORIES
+        : [selectedCategory];
+
+      const visibleCount = showAll
+        ? allWords.length
+        : allWords.filter(word => word.category === selectedCategory).length;
+
       document.getElementById(
         "totalCount"
       ).textContent =
-        `${allWords.length} words`;
+        showAll
+          ? `${allWords.length} words`
+          : `${visibleCount} of ${allWords.length} words`;
 
 
-      for (const category of CATEGORIES) {
+      for (const category of visibleCategories) {
 
         const words =
           allWords.filter(
@@ -951,7 +974,7 @@
         );
 
 
-      CATEGORIES.forEach(category => {
+      [...CATEGORIES, ALL_CATEGORIES].forEach(category => {
 
         const option =
           document.createElement("option");
@@ -960,12 +983,26 @@
           category;
 
         option.textContent =
-          category;
+          category === ALL_CATEGORIES ? "All Categories" : category;
 
         select.append(option);
 
       });
 
+      select.value = "Everyday Objects";
+
+    }
+
+    function updateAddAction() {
+      const showAll =
+        document.getElementById("categorySelect").value === ALL_CATEGORIES;
+
+      document.getElementById("addButton").disabled =
+        showAll || document.getElementById("newWords").disabled;
+
+      document.getElementById("addHint").textContent = showAll
+        ? "Select a category to add words."
+        : "Duplicates are skipped automatically.";
     }
 
     function setStatus(
@@ -987,6 +1024,13 @@
     }
 
     populateCategories();
+    updateAddAction();
+
+    document.getElementById("categorySelect")
+      .addEventListener("change", () => {
+        renderWords();
+        updateAddAction();
+      });
 
     document.getElementById("addButton")
       .addEventListener(
